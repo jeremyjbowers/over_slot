@@ -10,20 +10,9 @@ from urllib.parse import quote
 import httpx
 from mcp.server.fastmcp import FastMCP
 
+from overslot.mcp_app import reads
 from overslot.mcp_app.context import get_current_user
 from overslot.mcp_app.db import db_sync
-from overslot.mcp_app.reads import (
-    ReadError,
-    get_article,
-    get_mock_draft,
-    get_player,
-    get_ranking,
-    list_articles,
-    list_mock_drafts,
-    list_player_stat_seasons,
-    list_rankings,
-    search_players,
-)
 
 INSTRUCTIONS = (
     "Over Slot read tools for published articles, draft rankings, mock drafts, "
@@ -66,7 +55,7 @@ def _http_get(path: str, params: Optional[dict] = None) -> Any:
     return payload
 
 
-def _error_payload(exc: ReadError) -> dict:
+def _error_payload(exc: reads.ReadError) -> dict:
     return {"error": exc.title, "detail": exc.message, "status": exc.status}
 
 
@@ -82,7 +71,7 @@ async def _run_local(func, params: dict) -> str:
         )
     try:
         data = await db_sync(func, user, **params)
-    except ReadError as exc:
+    except reads.ReadError as exc:
         return _dump(_error_payload(exc))
     return _dump(data)
 
@@ -95,6 +84,10 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
     mcp = FastMCP("overslot", instructions=INSTRUCTIONS)
     remote = mode == "remote"
 
+    # The tools below reuse the read functions' names. Resolve those
+    # functions on `reads`. A bare name is this tool, and _run_local calls
+    # func(user, **params): the positional user and the client keyword then
+    # bind the same parameter.
     async def _call(func, path: str, params: dict) -> str:
         if remote:
             return _dump(_http_get(path, params))
@@ -111,13 +104,13 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
         params = _params(
             query=query, article_type=article_type, limit=limit, offset=offset
         )
-        return await _call(list_articles, "/api/mcp/v1/articles/", params)
+        return await _call(reads.list_articles, "/api/mcp/v1/articles/", params)
 
     @mcp.tool()
     async def get_article(slug: str) -> str:
         """One published article, including the full body. Requires an active subscription."""
         path = f"/api/mcp/v1/articles/{quote(slug, safe='')}/"
-        return await _call(get_article, path, {"slug": slug})
+        return await _call(reads.get_article, path, {"slug": slug})
 
     @mcp.tool()
     async def list_rankings(
@@ -137,13 +130,13 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
             limit=limit,
             offset=offset,
         )
-        return await _call(list_rankings, "/api/mcp/v1/rankings/", params)
+        return await _call(reads.list_rankings, "/api/mcp/v1/rankings/", params)
 
     @mcp.tool()
     async def get_ranking(slug: str) -> str:
         """One draft ranking and every player row, including carrying tools and the full scouting report. Requires an active subscription."""
         path = f"/api/mcp/v1/rankings/{quote(slug, safe='')}/"
-        return await _call(get_ranking, path, {"slug": slug})
+        return await _call(reads.get_ranking, path, {"slug": slug})
 
     @mcp.tool()
     async def list_mock_drafts(
@@ -163,13 +156,13 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
             limit=limit,
             offset=offset,
         )
-        return await _call(list_mock_drafts, "/api/mcp/v1/mock-drafts/", params)
+        return await _call(reads.list_mock_drafts, "/api/mcp/v1/mock-drafts/", params)
 
     @mcp.tool()
     async def get_mock_draft(slug: str) -> str:
         """One mock draft: pick, team, player, carrying tools, and the full scouting report. Requires an active subscription."""
         path = f"/api/mcp/v1/mock-drafts/{quote(slug, safe='')}/"
-        return await _call(get_mock_draft, path, {"slug": slug})
+        return await _call(reads.get_mock_draft, path, {"slug": slug})
 
     @mcp.tool()
     async def search_players(
@@ -183,13 +176,13 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
         params = _params(
             query=query, position=position, school=school, limit=limit, offset=offset
         )
-        return await _call(search_players, "/api/mcp/v1/players/", params)
+        return await _call(reads.search_players, "/api/mcp/v1/players/", params)
 
     @mcp.tool()
     async def get_player(slug: str) -> str:
         """One player: bio, every ranking and scouting report, Trackman stat seasons, and 6-4-3 counting stats. Requires an active subscription."""
         path = f"/api/mcp/v1/players/{quote(slug, safe='')}/"
-        return await _call(get_player, path, {"slug": slug})
+        return await _call(reads.get_player, path, {"slug": slug})
 
     @mcp.tool()
     async def list_player_stat_seasons(
@@ -210,7 +203,7 @@ def build_mcp(*, mode: str = "local") -> FastMCP:
             offset=offset,
         )
         return await _call(
-            list_player_stat_seasons, "/api/mcp/v1/player-stat-seasons/", params
+            reads.list_player_stat_seasons, "/api/mcp/v1/player-stat-seasons/", params
         )
 
     return mcp
