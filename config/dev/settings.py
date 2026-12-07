@@ -189,7 +189,7 @@ STORAGES = {
     },
     # Use local staticfiles storage in development to avoid S3 delete permissions during collectstatic
     'staticfiles': {
-        'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage',
+        'BACKEND': 'overslot.storage_backends.DevManifestStaticFilesStorage',
     },
 }
 
