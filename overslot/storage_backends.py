@@ -1,4 +1,24 @@
+from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
 from storages.backends.s3boto3 import S3ManifestStaticStorage
+
+# collectstatic rewrites these so site.webmanifest points at hashed icon files.
+_WEBMESSAGE_ICON_PATTERNS = (
+    (
+        "*.webmanifest",
+        (
+            (
+                r"""(?P<matched>"src"\s*:\s*"(?P<url>[^"]+)")""",
+                '"src": "%(url)s"',
+            ),
+        ),
+    ),
+)
+
+
+class DevManifestStaticFilesStorage(ManifestStaticFilesStorage):
+    """Local manifest storage that also hashes icon paths inside *.webmanifest."""
+
+    patterns = _WEBMESSAGE_ICON_PATTERNS + ManifestStaticFilesStorage.patterns
 
 
 class LenientS3ManifestStaticStorage(S3ManifestStaticStorage):
@@ -12,3 +32,4 @@ class LenientS3ManifestStaticStorage(S3ManifestStaticStorage):
     """
 
     manifest_strict = False
+    patterns = _WEBMESSAGE_ICON_PATTERNS + S3ManifestStaticStorage.patterns
