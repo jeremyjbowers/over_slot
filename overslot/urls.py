@@ -5,7 +5,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.sitemaps.views import sitemap
 
-from overslot import views, subscription_views, duplicate_views, account_views, team_duplicate_views, cache_admin_views, stat_link_views
+from overslot import views, subscription_views, duplicate_views, account_views, team_duplicate_views, cache_admin_views, stat_link_views, photo_upload_views
 from overslot.mcp_app import views as mcp_views
 from overslot.admin import admin_site
 from overslot.feeds import ArticlesFeed, RankingsFeed, MockDraftsFeed
@@ -39,6 +39,9 @@ urlpatterns = [
     path('admin/stat-links/', stat_link_views.stat_link_queue, name='stat_link_queue'),
     path('admin/stat-links/player/<uuid:player_uuid>/', stat_link_views.stat_link_player, name='stat_link_player'),
     path('admin/stat-links/player/<uuid:player_uuid>/decide/', stat_link_views.stat_link_decide, name='stat_link_decide'),
+
+    # Player photo uploads (admin only)
+    path('admin/player-photos/', photo_upload_views.player_photo_upload, name='player_photo_upload'),
 
     # Team Duplicate Management URLs (admin only)
     path('admin/team-duplicates/', team_duplicate_views.team_duplicate_dashboard, name='team_duplicate_dashboard'),

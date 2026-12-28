@@ -28,6 +28,7 @@ class ContentEditorAdminSite(AdminSite):
             ('overslot', 'Rankings'), 
             ('overslot', 'Authors'),
             ('overslot', 'Players'),
+            ('overslot', 'Player photo uploads'),
             ('overslot', 'Player rankings'),
             ('overslot', 'Subscriptions'),
             ('overslot', 'Player ranking carrying tools'),
@@ -50,7 +51,7 @@ class ContentEditorAdminSite(AdminSite):
             if app['app_label'] == 'overslot':
                 # For overslot app, put content models first
                 priority_models = ['Articles', 'Stock watch articles', 'Rankings', 'Authors']
-                support_models = ['Players', 'Player rankings'] 
+                support_models = ['Players', 'Player photo uploads', 'Player rankings'] 
                 admin_models = ['Subscriptions', 'Player ranking carrying tools', 'Duplicate decisions']
                 
                 def model_sort_key(model):
@@ -154,6 +155,7 @@ from overslot.models import (
     Game,
     MockDraftShare,
     ReadAPIKey,
+    PlayerPhotoUpload,
 )
 
 
@@ -437,6 +439,26 @@ class PlayerAdmin(admin.ModelAdmin):
     model = Player
     list_display = ["name", "position", "school"]
     search_fields = ["name"]
+
+
+@admin.register(PlayerPhotoUpload, site=admin_site)
+class PlayerPhotoUploadAdmin(admin.ModelAdmin):
+    model = PlayerPhotoUpload
+    list_display = ["original_filename", "label", "public_url_display", "uploaded_by", "created"]
+    search_fields = ["original_filename", "label"]
+    readonly_fields = ["original_filename", "uploaded_by", "created", "last_modified", "public_url_display"]
+    fields = ["image", "label", "original_filename", "uploaded_by", "public_url_display", "created", "last_modified"]
+
+    @admin.display(description="Public URL")
+    def public_url_display(self, obj):
+        return obj.public_url
+
+    def save_model(self, request, obj, form, change):
+        if not obj.uploaded_by_id:
+            obj.uploaded_by = request.user
+        if obj.image and not obj.original_filename:
+            obj.original_filename = obj.image.name.rsplit("/", 1)[-1][:255]
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(PlayerRankingCarryingTool, site=admin_site)

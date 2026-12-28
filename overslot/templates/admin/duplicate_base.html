@@ -530,6 +530,8 @@
                 <a href="{% url 'cache_dashboard' %}">Cache Management</a>
             {% elif request.path|slice:':20' == '/admin/team-duplicates' %}
                 <a href="{% url 'team_duplicate_dashboard' %}">Team Duplicate Management</a>
+            {% elif request.path|slice:':20' == '/admin/player-photos' %}
+                <a href="{% url 'player_photo_upload' %}">Player photos</a>
             {% else %}
                 <a href="{% url 'duplicate_dashboard' %}">Player Duplicate Management</a>
             {% endif %}
@@ -541,6 +543,7 @@
             <a href="{% url 'admin:index' %}" class="subnav-link">Django Admin</a>
             <a href="{% url 'duplicate_dashboard' %}" class="subnav-link {% if request.path|slice:':18' == '/admin/duplicates' %}is-active{% endif %}">Player Duplicates</a>
             <a href="{% url 'stat_link_queue' %}" class="subnav-link {% if request.path|slice:':18' == '/admin/stat-links' %}is-active{% endif %}">Stat Matches</a>
+            <a href="{% url 'player_photo_upload' %}" class="subnav-link {% if request.path|slice:':20' == '/admin/player-photos' %}is-active{% endif %}">Player photos</a>
             <a href="{% url 'team_duplicate_dashboard' %}" class="subnav-link {% if request.path|slice:':20' == '/admin/team-duplicates' %}is-active{% endif %}">Team Duplicates</a>
             <a href="{% url 'cache_dashboard' %}" class="subnav-link {% if request.path|slice:':12' == '/admin/cache' %}is-active{% endif %}">Cache</a>
             <a href="{% url 'data_status' %}" class="subnav-link {% if request.path == '/admin/data-status/' %}is-active{% endif %}">Data Status</a>

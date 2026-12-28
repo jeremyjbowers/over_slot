@@ -1701,3 +1701,49 @@ class StatTeamLink(BaseModel):
 
     def __unicode__(self):
         return f"{self.raw_name} at {self.raw_team} -> {self.player.name} ({self.status})"
+
+
+def player_photo_upload_to(instance, filename):
+    """Store staff-uploaded player photos under media/player-photos/."""
+    base, ext = os.path.splitext(filename or "")
+    safe = slugify(base) or "photo"
+    ext = (ext or "").lower()
+    token = get_random_string(8)
+    return f"player-photos/{safe}-{token}{ext}"
+
+
+class PlayerPhotoUpload(BaseModel):
+    """
+    A player photo uploaded by staff to the site's default media storage.
+
+    The public URL is meant to be pasted into a sheet or a player's photo_url.
+    """
+    image = models.ImageField(upload_to=player_photo_upload_to)
+    original_filename = models.CharField(max_length=255, blank=True, default="")
+    label = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Optional note, such as the player name",
+    )
+    uploaded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="player_photo_uploads",
+    )
+
+    class Meta:
+        ordering = ["-created"]
+        verbose_name = "Player photo upload"
+        verbose_name_plural = "Player photo uploads"
+
+    def __unicode__(self):
+        return self.label or self.original_filename or f"Photo {self.pk}"
+
+    @property
+    def public_url(self):
+        if not self.image:
+            return ""
+        return self.image.url

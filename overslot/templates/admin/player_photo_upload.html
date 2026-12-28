@@ -1,0 +1,158 @@
+{% extends "admin/duplicate_base.html" %}
+{% block title %}Player photos{% endblock %}
+{% block breadcrumb %}{% endblock %}
+{% block extra_head %}
+<style>
+    .url-row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: stretch;
+    }
+    .url-row .form-input {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.9rem;
+    }
+    .photo-thumb {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        background: #edf2f7;
+        display: block;
+    }
+    .help-text {
+        color: #718096;
+        font-size: 0.9rem;
+        margin-top: 0.35rem;
+    }
+    .errorlist {
+        color: #c53030;
+        margin: 0.35rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-title">Player photos</div>
+<p style="color:#718096; margin-bottom:1.5rem;">
+    Upload a player photo to the site media bucket. Copy the public URL into a sheet or a player’s photo URL field.
+</p>
+
+{% if latest_url %}
+<div class="card" style="margin-bottom:1.5rem;">
+    <div class="card-header">
+        <div class="card-title">Uploaded photo URL</div>
+    </div>
+    <div class="card-body">
+        <div class="url-row">
+            <input class="form-input" id="latest-photo-url" type="text" readonly value="{{ latest_url }}">
+            <button type="button" class="btn btn-primary" data-copy-target="latest-photo-url">Copy URL</button>
+        </div>
+        {% if latest_upload %}
+        <p class="help-text">{{ latest_upload.original_filename }}{% if latest_upload.label %} · {{ latest_upload.label }}{% endif %}</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:1.5rem;">
+    <div class="card-header">
+        <div class="card-title">Upload a photo</div>
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+                {{ form.photo }}
+                {% if form.photo.help_text %}<div class="help-text">{{ form.photo.help_text }}</div>{% endif %}
+                {{ form.photo.errors }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.label.id_for_label }}">{{ form.label.label }}</label>
+                <input class="form-input" type="text" name="label" id="{{ form.label.id_for_label }}" value="{{ form.label.value|default:'' }}" maxlength="255">
+                {% if form.label.help_text %}<div class="help-text">{{ form.label.help_text }}</div>{% endif %}
+                {{ form.label.errors }}
+            </div>
+            <button type="submit" class="btn btn-primary">Upload photo</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Recent uploads</div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Photo</th>
+                <th>File</th>
+                <th>Public URL</th>
+                <th>Uploaded</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for upload in page %}
+            <tr>
+                <td>
+                    {% if upload.display_url %}
+                    <img class="photo-thumb" src="{{ upload.display_url }}" alt="">
+                    {% endif %}
+                </td>
+                <td>
+                    <strong>{{ upload.original_filename|default:"photo" }}</strong>
+                    {% if upload.label %}<br><span style="color:#718096; font-size:0.85rem;">{{ upload.label }}</span>{% endif %}
+                </td>
+                <td>
+                    <div class="url-row">
+                        <input class="form-input" id="photo-url-{{ upload.pk }}" type="text" readonly value="{{ upload.display_url }}">
+                        <button type="button" class="btn btn-outline" data-copy-target="photo-url-{{ upload.pk }}">Copy</button>
+                    </div>
+                </td>
+                <td style="white-space:nowrap; font-size:0.9rem;">
+                    {{ upload.created|date:"M j, Y g:i A" }}
+                    {% if upload.uploaded_by %}<br><span style="color:#718096;">{{ upload.uploaded_by.username }}</span>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="4">No photos uploaded yet.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if page.has_other_pages %}
+    <div class="card-body">
+        {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span style="margin: 0 0.75rem;">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.querySelectorAll("[data-copy-target]").forEach(function (button) {
+    button.addEventListener("click", function () {
+        var input = document.getElementById(button.getAttribute("data-copy-target"));
+        if (!input) return;
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+        var copied = function () {
+            var original = button.textContent;
+            button.textContent = "Copied";
+            setTimeout(function () { button.textContent = original; }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).then(copied).catch(function () {
+                document.execCommand("copy");
+                copied();
+            });
+        } else {
+            document.execCommand("copy");
+            copied();
+        }
+    });
+});
+</script>
+{% endblock %}
